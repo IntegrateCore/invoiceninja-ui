@@ -109,6 +109,7 @@ export const keys = {
   tasks: {
     path: '/api/v1/tasks',
     dependencies: [
+      '/api/v1/clients',
       '/api/v1/projects',
       '/api/v1/documents',
       '/api/v1/charts/project_burnup',
