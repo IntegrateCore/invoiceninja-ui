@@ -13,7 +13,7 @@ export function ConsultingHoursWarning({ clientId }: { clientId: string }) {
   const [t, i18n] = useTranslation();
   const company = useCurrentCompany();
   const { data, isError } = useQuery({
-    queryKey: ['task-consulting-hours', company?.id, clientId],
+    queryKey: ['/api/v1/clients', clientId, 'consulting_hours', company?.id],
     queryFn: async ({ signal }) => {
       const response = await request(
         'GET',
