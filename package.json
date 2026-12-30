@@ -4,7 +4,7 @@
   "private": true,
   "dependencies": {
     "@azure/msal-browser": "^3.28.1",
-    "@docuninja/builder2.0": "^0.0.115",
+    "@docuninja/builder2.0": "0.0.121",
     "@fontsource/alex-brush": "^5.2.6",
     "@fontsource/dancing-script": "^5.2.6",
     "@fontsource/great-vibes": "^5.2.6",
@@ -20,37 +20,36 @@
     "@stripe/stripe-js": "^4.10.0",
     "@tanstack/react-query": "^5.101.2",
     "@tanstack/react-query-devtools": "^5.101.2",
-    "@tinymce/tinymce-react": "^5.1.1",
     "@tippyjs/react": "^4.2.6",
-    "@tiptap/extension-color": "^3.11.1",
-    "@tiptap/extension-font-family": "^3.11.1",
-    "@tiptap/extension-highlight": "^3.11.1",
-    "@tiptap/extension-image": "^3.12.1",
-    "@tiptap/extension-link": "^3.11.1",
-    "@tiptap/extension-placeholder": "^3.11.1",
-    "@tiptap/extension-strike": "^3.11.1",
-    "@tiptap/extension-subscript": "^3.11.1",
-    "@tiptap/extension-superscript": "^3.11.1",
-    "@tiptap/extension-table": "^3.11.1",
-    "@tiptap/extension-table-cell": "^3.11.1",
-    "@tiptap/extension-table-header": "^3.11.1",
-    "@tiptap/extension-table-row": "^3.11.1",
-    "@tiptap/extension-task-item": "^3.11.1",
-    "@tiptap/extension-task-list": "^3.11.1",
-    "@tiptap/extension-text-align": "^3.11.1",
-    "@tiptap/extension-underline": "^3.11.1",
-    "@tiptap/react": "^3.11.1",
-    "@tiptap/starter-kit": "^3.11.1",
+    "@tiptap/extension-color": "^3.35.3",
+    "@tiptap/extension-font-family": "^3.35.3",
+    "@tiptap/extension-highlight": "^3.35.3",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-link": "^3.35.3",
+    "@tiptap/extension-placeholder": "^3.35.3",
+    "@tiptap/extension-strike": "^3.35.3",
+    "@tiptap/extension-subscript": "^3.35.3",
+    "@tiptap/extension-superscript": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/extension-table-cell": "^3.35.3",
+    "@tiptap/extension-table-header": "^3.35.3",
+    "@tiptap/extension-table-row": "^3.35.3",
+    "@tiptap/extension-task-item": "^3.35.3",
+    "@tiptap/extension-task-list": "^3.35.3",
+    "@tiptap/extension-text-align": "^3.35.3",
+    "@tiptap/extension-underline": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
     "@types/js-beautify": "^1.14.3",
     "antd": "^5.24.3",
     "array-move": "^4.0.0",
-    "axios": "^1.8.3",
+    "axios": "^1.23.0",
     "classnames": "^2.5.1",
     "collect.js": "^4.36.1",
     "currency.js": "^2.0.4",
     "dayjs": "^1.11.13",
     "deep-object-diff": "^1.1.9",
-    "dompurify": "^3.2.4",
+    "dompurify": "^3.5.2",
     "dotenv": "^16.4.7",
     "driver.js": "^1.4.0",
     "formik": "^2.4.6",
@@ -62,7 +61,7 @@
     "grapesjs-style-bg": "^2.0.2",
     "grapesjs-tui-image-editor": "^1.0.2",
     "hex-color-regex": "^1.1.0",
-    "i18next": "^22.5.1",
+    "i18next": "^26.4.0",
     "jotai": "^2.12.2",
     "js-beautify": "^1.15.4",
     "js-sha256": "^0.11.0",
@@ -82,7 +81,7 @@
     "react-dropzone": "^14.3.8",
     "react-feather": "^2.0.10",
     "react-hot-toast": "^2.5.2",
-    "react-i18next": "^12.3.1",
+    "react-i18next": "^17.0.0",
     "react-icons": "^4.12.0",
     "react-image-crop": "^11.0.10",
     "react-json-tree": "^0.20.0",
@@ -94,7 +93,7 @@
     "react-redux": "^8.1.3",
     "react-resizable-panels": "^2.1.7",
     "react-responsive": "^9.0.2",
-    "react-router-dom": "^6.30.0",
+    "react-router-dom": "^7.18.8",
     "react-select": "^5.10.1",
     "react-string-replace": "^1.1.1",
     "react-turnstile": "^1.1.4",
@@ -156,8 +155,8 @@
     "react-test-renderer": "^18.3.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^7.0.2",
-    "vite": "^8.1.4",
-    "vitest": "^4.1.10"
+    "vite": "^8.4.6",
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=22"
@@ -165,10 +164,29 @@
   "engineStrict": true,
   "type": "module",
   "overrides": {
+    "styled-components": {
+      "postcss": "8.5.35"
+    },
     "@docuninja/builder2.0": {
       "react": "$react",
-      "react-dom": "$react-dom"
+      "react-dom": "$react-dom",
+      "pdfjs-dist": "5.4.624"
     },
-    "socket.io-parser": "^4.2.6"
+    "socket.io-parser": "^4.2.6",
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "6.1.6"
+    },
+    "sucrase": {
+      "glob": "15.0.20"
+    },
+    "js-beautify": {
+      "glob": "15.0.20",
+      "editorconfig": {
+        "minimatch": "11.0.31"
+      }
+    },
+    "@sentry/bundler-plugins": {
+      "glob": "15.0.20"
+    }
   }
 }

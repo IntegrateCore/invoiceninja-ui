@@ -25,19 +25,11 @@ import { Invoice } from '../interfaces/invoice';
 import { PurchaseOrder } from '../interfaces/purchase-order';
 import { Quote } from '../interfaces/quote';
 import { preventLeavingPageAtom } from './useAddPreventNavigationEvents';
-import { useReactSettings } from './useReactSettings';
 
 type Entity = Invoice | Quote | PurchaseOrder | Expense;
 type SetAtom<Args extends any[], Result> = (...args: Args) => Result;
 
 export const changesAtom = atom<any | null>(null);
-
-const EXCLUDING_PROPERTIES_KEYS = [
-  'public_notes',
-  'private_notes',
-  'terms',
-  'footer',
-];
 
 interface Options {
   disableFunctionality?: boolean;
@@ -49,7 +41,6 @@ export function useAtomWithPrevent<T extends Entity>(
 ): [T | undefined, SetAtom<[SetStateAction<T | undefined>], void>] {
   const { id } = useParams();
 
-  const reactSettings = useReactSettings();
   const { disableFunctionality = false } = options || {};
 
   const setChanges = useSetAtom(changesAtom);
@@ -93,24 +84,9 @@ export function useAtomWithPrevent<T extends Entity>(
     ) {
       const currentEntityPaths = generatePaths(entity as T);
 
-      let updatedExcludingPropertiesKeys: string[] = [];
-
-      if (reactSettings.preferences.use_legacy_editor) {
-        updatedExcludingPropertiesKeys = EXCLUDING_PROPERTIES_KEYS;
-      }
-
-      /**
-       * Filters out:
-       * 1. Properties specified in EXCLUDING_PROPERTIES_KEYS (e.g. terms, footer etc.)
-       * 2. Line item _id properties (e.g. line_items.0._id which is path to the _id of the first line item) since new IDs are generated
-       *    when joining the page
-       */
-      const currentPathsForExcluding = currentEntityPaths.filter((path) =>
-        updatedExcludingPropertiesKeys.some(
-          (excludingPropertyKey) =>
-            path?.includes(excludingPropertyKey) ||
-            (path?.includes('line_items') && path?.split('.')?.[2] === '_id')
-        )
+      // Line item IDs are regenerated when joining the page.
+      const currentPathsForExcluding = currentEntityPaths.filter(
+        (path) => path?.includes('line_items') && path?.split('.')?.[2] === '_id'
       );
 
       const updatedEntity = cloneDeep(entity) as T;

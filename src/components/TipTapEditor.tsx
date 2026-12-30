@@ -1,3 +1,4 @@
+import { sanitizeHTML } from '$app/common/helpers/html-string';
 import { Extension } from '@tiptap/core';
 import Color from '@tiptap/extension-color';
 import FontFamily from '@tiptap/extension-font-family';
@@ -1050,7 +1051,7 @@ export function TipTapEditor({
   useDebounce(
     () => {
       if (typeof currentValue === 'string' && editor) {
-        const htmlContent = editor.getText() ? currentValue : '';
+        const htmlContent = editor.isEmpty ? '' : currentValue;
 
         if (htmlContent !== value) {
           onValueChange(htmlContent);
@@ -1069,7 +1070,7 @@ export function TipTapEditor({
       value !== undefined && value !== editorHTML && !editor.isFocused;
 
     if (shouldUpdate) {
-      editor.commands.setContent(value);
+      editor.commands.setContent(sanitizeHTML(value), { emitUpdate: false });
       setCurrentValue(value);
     }
   }, [value, editor]);
@@ -1152,8 +1153,10 @@ export function TipTapEditor({
 
   const applyHtmlCode = useCallback(() => {
     if (!editor) return;
-    editor.commands.setContent(htmlCode);
-    onValueChange(htmlCode);
+    const safe = sanitizeHTML(htmlCode);
+    editor.commands.setContent(safe, { emitUpdate: false });
+    setCurrentValue(safe);
+    onValueChange(safe);
     setHtmlModal(false);
   }, [editor, htmlCode, onValueChange]);
 

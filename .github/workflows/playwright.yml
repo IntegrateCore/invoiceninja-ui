@@ -7,6 +7,9 @@ on:
       - develop
 
 name: playwright
+permissions:
+  contents: read
+
 jobs:
   run:
     runs-on: ${{ matrix.operating-system }}
@@ -84,7 +87,7 @@ jobs:
             sleep 1
           done
       - name: Setup PHP shivammathur/setup-php@v2
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php-versions }}
           extensions: mysql, mysqlnd, sqlite3, bcmath, gmp, gd, curl, zip, openssl, mbstring, xml, redis
@@ -114,7 +117,7 @@ jobs:
           php artisan serve --port=8000 &
 
       - name: Checkout React FrontEnd
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: IntegrateCore/invoiceninja-ui
           ref: ${{ github.head_ref || github.ref_name }}
@@ -137,7 +140,7 @@ jobs:
           VITE_IS_TEST: true
           VITE_ROUTER: browser
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: playwright-report

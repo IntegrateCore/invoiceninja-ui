@@ -48,10 +48,8 @@ function overrideCheckbox(page: Page) {
     .getByRole('checkbox');
 }
 
-function bodyEditor(page: Page, legacy: boolean): Locator {
-  return legacy
-    ? page.frameLocator('iframe.tox-edit-area__iframe').locator('body')
-    : page.locator('.ProseMirror[contenteditable="true"]');
+function bodyEditor(page: Page): Locator {
+  return page.locator('.ProseMirror[contenteditable="true"]');
 }
 
 function assertTemplate(
@@ -93,13 +91,12 @@ async function configureReminders(page: Page, id: string) {
 
 async function assertEditor(
   page: Page,
-  legacy: boolean,
   subject: string,
   body: string
 ) {
   await expect(overrideCheckbox(page)).toBeChecked();
   await expect(page.locator('#subject')).toHaveValue(subject);
-  await expect(bodyEditor(page, legacy)).toContainText(body);
+  await expect(bodyEditor(page)).toContainText(body);
   await expect(page.getByRole('switch')).toHaveAttribute(
     'aria-checked',
     'false'
@@ -162,7 +159,7 @@ function isTemplatePreview(
 for (const legacy of [false, true]) {
   for (const language of languages) {
     for (const reminder of [1, 2] as const) {
-      test(`${language.name}: reminder ${reminder} survives save, reload and selection (${legacy ? 'TinyMCE' : 'TipTap'})`, async ({
+      test(`${language.name}: reminder ${reminder} survives save, reload and selection (${legacy ? 'saved legacy preference' : 'TipTap'})`, async ({
         page,
         api,
       }) => {
@@ -194,7 +191,8 @@ for (const legacy of [false, true]) {
           const preview = page.waitForResponse((response) =>
             isTemplatePreview(response, reminder, subject, body)
           );
-          await bodyEditor(page, legacy).fill(body);
+          await bodyEditor(page).fill(body);
+          await expect(page.locator("iframe.tox-edit-area__iframe")).toHaveCount(0);
           expect((await preview).ok()).toBeTruthy();
           await expect(
             page
@@ -215,7 +213,7 @@ for (const legacy of [false, true]) {
             await configureReminders(page, id);
             // The Reminders category selects First Reminder automatically.
             // Check it before the additional First Reminder click from the reported workflow.
-            if (reminder === 1) await assertEditor(page, legacy, subject, body);
+            if (reminder === 1) await assertEditor(page, subject, body);
           });
           await test.step(`select ${reminder === 1 ? 'First' : 'Second'} Reminder`, async () => {
             await reminderButton(page, reminder).click();
@@ -226,7 +224,7 @@ for (const legacy of [false, true]) {
                 {
                   persisted,
                   displayedSubject: await page.locator('#subject').inputValue(),
-                  displayedBody: await bodyEditor(page, legacy).innerText(),
+                  displayedBody: await bodyEditor(page).innerText(),
                   overrideChecked: await overrideCheckbox(page).isChecked(),
                 },
                 null,
@@ -234,7 +232,7 @@ for (const legacy of [false, true]) {
               ),
               contentType: 'application/json',
             });
-            await assertEditor(page, legacy, subject, body);
+            await assertEditor(page, subject, body);
           });
         } finally {
           await resetUserReactSettings(api.context, { quiet: true });
@@ -262,10 +260,10 @@ test('switching away and back restores First Reminder; reselecting it keeps its 
   });
   await login(page);
   await configureReminders(page, group.id as string);
-  await assertEditor(page, false, subject, body);
+  await assertEditor(page, subject, body);
   await reminderButton(page, 2).click();
   await reminderButton(page, 1).click();
-  await assertEditor(page, false, subject, body);
+  await assertEditor(page, subject, body);
   // Selecting an already active subtab must preserve its editor state.
   await reminderButton(page, 1).click();
   assertTemplate(
@@ -274,7 +272,7 @@ test('switching away and back restores First Reminder; reselecting it keeps its 
     subject,
     body
   );
-  await assertEditor(page, false, subject, body);
+  await assertEditor(page, subject, body);
 });
 
 test('reselecting Second Reminder preserves unsaved text and its preview', async ({
@@ -298,12 +296,12 @@ test('reselecting Second Reminder preserves unsaved text and its preview', async
   await login(page);
   await configureReminders(page, group.id as string);
   await reminderButton(page, 2).click();
-  await assertEditor(page, false, savedSubject, savedBody);
+  await assertEditor(page, savedSubject, savedBody);
   await page.locator('#subject').fill(editedSubject);
   const preview = page.waitForResponse((response) =>
     isTemplatePreview(response, 2, editedSubject, editedBody)
   );
-  await bodyEditor(page, false).fill(editedBody);
+  await bodyEditor(page).fill(editedBody);
   expect((await preview).ok()).toBeTruthy();
   const previewBody = page
     .locator('iframe[srcdoc]:not(.tox-edit-area__iframe)')
@@ -316,7 +314,7 @@ test('reselecting Second Reminder preserves unsaved text and its preview', async
 
   await reminderButton(page, 2).click();
 
-  await assertEditor(page, false, editedSubject, editedBody);
+  await assertEditor(page, editedSubject, editedBody);
   await expect(
     page.getByRole('heading', { name: editedSubject, exact: true })
   ).toBeVisible();
