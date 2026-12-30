@@ -16,9 +16,9 @@ export function usePaymentTypes() {
 
   let translatedPaymentTypeList: Record<string, string> = {};
 
-  translatedPaymentTypeList = Object.entries(paymentType).reduce(
+  translatedPaymentTypeList = Object.entries(paymentType).reduce<Record<string, string>>(
     (translatedTypes, [key, value]) => {
-      translatedTypes[key as keyof typeof translatedTypes] = t(value);
+      translatedTypes[key] = t(value);
       return translatedTypes;
     },
     {}

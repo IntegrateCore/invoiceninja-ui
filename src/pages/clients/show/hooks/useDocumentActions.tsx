@@ -53,7 +53,7 @@ export function useDocumentActions() {
       })
       .then((response) => {
         const blob = new Blob([response.data], {
-          type: response.headers['content-type'],
+          type: response.headers['content-type']?.toString(),
         });
         const url = URL.createObjectURL(blob);
 
