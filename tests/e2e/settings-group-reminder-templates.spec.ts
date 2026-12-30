@@ -326,3 +326,37 @@ test('reselecting Second Reminder preserves unsaved text and its preview', async
     savedBody
   );
 });
+
+test('custom reminder HTML stays intact on edit and reload; unsafe source cannot silently replace it', async ({ page, api }) => {
+  const original = '<div class="brand"><p>Hi $client.name</p><table><tbody><tr><td>$invoice.balance</td></tr></tbody></table></div>';
+  const next = original.replace('Hi ', 'Hello ');
+  const subject = 'Preserve custom layout';
+  const group = await api.createEntity('group_settings', {
+    name: uniqueName('custom-html'),
+    settings: {
+      email_subject_reminder1: subject,
+      email_template_reminder1: original,
+      schedule_reminder1: 'disabled',
+      enable_reminder1: false,
+    },
+  });
+  const id = group.id as string;
+  await login(page);
+  await configureReminders(page, id);
+  const source = page.getByRole('button', { name: 'Source Code', exact: true });
+  await source.click();
+  const input = page.locator('textarea:visible').last();
+  await expect(input).toHaveValue(original);
+  await input.fill(next + '<iframe src="about:blank"></iframe>');
+  const apply = page.getByRole('button', { name: 'Apply', exact: true });
+  await apply.click();
+  await expect(page.getByText(/Nothing applied/)).toBeVisible();
+  expect((await getGroup(page, api, id)).settings.email_template_reminder1).toBe(original);
+  await input.fill(next);
+  await apply.click();
+  await saveTemplate(page, id, 1, subject, next);
+  await page.reload();
+  await configureReminders(page, id);
+  await source.click();
+  await expect(input).toHaveValue(next);
+});
