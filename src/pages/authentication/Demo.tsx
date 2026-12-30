@@ -23,7 +23,8 @@ export function Demo() {
 
   useEffect(() => {
     if (!isDemo()) {
-      return navigate('/login');
+      void navigate('/login');
+      return;
     }
 
     request('POST', endpoint('/api/v1/login'), {

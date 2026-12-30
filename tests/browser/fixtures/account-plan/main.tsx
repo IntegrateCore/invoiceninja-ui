@@ -44,12 +44,7 @@ void i18n
         root.render(
           <Provider store={store}>
             <I18nextProvider i18n={i18n}>
-              <MemoryRouter
-                future={{
-                  v7_startTransition: true,
-                  v7_relativeSplatPath: true,
-                }}
-              >
+              <MemoryRouter>
                 <main data-testid="ready">
                   <AccountPlanExpired />
                 </main>

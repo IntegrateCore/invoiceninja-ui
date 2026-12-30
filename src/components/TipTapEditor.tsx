@@ -1,3 +1,4 @@
+import { sanitizeHTML } from '$app/common/helpers/html-string';
 import { Extension } from '@tiptap/core';
 import Color from '@tiptap/extension-color';
 import FontFamily from '@tiptap/extension-font-family';
@@ -22,7 +23,7 @@ import Underline from '@tiptap/extension-underline';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import classNames from 'classnames';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FaAlignCenter,
@@ -51,7 +52,7 @@ import {
 } from 'react-icons/fa';
 import { MdFormatListBulleted, MdFormatListNumbered } from 'react-icons/md';
 import { PiPencilSimpleFill } from 'react-icons/pi';
-import { useClickAway, useDebounce } from 'react-use';
+import { useClickAway } from 'react-use';
 import styled from 'styled-components';
 import { useColorScheme } from '$app/common/colors';
 import { compressImageToMaxBytes } from '$app/common/helpers/image-compression';
@@ -985,7 +986,9 @@ export function TipTapEditor({
   const [htmlModal, setHtmlModal] = useState<boolean>(false);
   const [linkModal, setLinkModal] = useState<boolean>(false);
   const [textColor, setTextColor] = useState<string>('#000000');
-  const [currentValue, setCurrentValue] = useState<string | undefined>();
+  const [sourceOnly, setSourceOnly] = useState(false);
+  const [sourceError, setSourceError] = useState(false);
+  const source = useRef('');
   const [backgroundColor, setBackgroundColor] = useState<string>('#FFFF00');
 
   const editor = useEditor({
@@ -995,6 +998,10 @@ export function TipTapEditor({
           levels: [1, 2, 3, 4],
         },
         paragraph: false,
+        hardBreak: false,
+        link: false,
+        strike: false,
+        underline: false,
       }),
       CustomParagraph,
       Placeholder.configure({
@@ -1042,43 +1049,39 @@ export function TipTapEditor({
       }),
       HardBreak,
     ],
-    content: currentValue,
-    editable: !disabled,
-    onUpdate: ({ editor }) => setCurrentValue(editor.getHTML()),
-  });
-
-  useDebounce(
-    () => {
-      if (typeof currentValue === 'string' && editor) {
-        const htmlContent = editor.getText() ? currentValue : '';
-
-        if (htmlContent !== value) {
-          onValueChange(htmlContent);
-        }
+    // Never publish normalization during load or defer an edit past Save.
+    content: '',
+    editable: false,
+    onUpdate: ({ editor }) => {
+      if (!editor.isEditable) return;
+      const html = editor.getHTML();
+      const next = html === '<p></p>' ? '' : sanitizeHTML(html);
+      if (next !== source.current) {
+        source.current = next;
+        onValueChange(next);
       }
     },
-    500,
-    [currentValue]
-  );
+  });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!editor) return;
-
-    const editorHTML = editor.getHTML();
-    const shouldUpdate =
-      value !== undefined && value !== editorHTML && !editor.isFocused;
-
-    if (shouldUpdate) {
-      editor.commands.setContent(value);
-      setCurrentValue(value);
+    const original = value ?? '';
+    source.current = original;
+    const safe = sanitizeHTML(original);
+    if (editor.getHTML() !== safe) {
+      editor.commands.setContent(safe, { emitUpdate: false });
     }
-  }, [value, editor]);
-
-  useEffect(() => {
-    if (editor) {
-      editor.setEditable(!disabled);
-    }
-  }, [disabled, editor]);
+    // A visual edit must not overwrite tags, styles, placeholders, whitespace
+    // or attributes that the schema can't represent. Keep the original as text.
+    const rendered = editor.getHTML();
+    const lossless =
+      !original || rendered === original ||
+      (!/[<>\r\n]/.test(original) && editor.getText() === original &&
+        editor.state.doc.childCount === 1);
+    setSourceOnly(!lossless);
+    editor.setEditable(!disabled && lossless, false);
+    setHtmlModal(false);
+  }, [disabled, editor, value]);
 
   const openLinkModal = useCallback(() => {
     if (!editor) return;
@@ -1146,16 +1149,23 @@ export function TipTapEditor({
 
   const openHtmlEditor = useCallback(() => {
     if (!editor) return;
-    setHtmlCode(editor.getHTML());
+    setHtmlCode(source.current);
+    setSourceError(false);
     setHtmlModal(true);
   }, [editor]);
 
   const applyHtmlCode = useCallback(() => {
-    if (!editor) return;
-    editor.commands.setContent(htmlCode);
-    onValueChange(htmlCode);
+    if (!editor || disabled) return;
+    if (htmlCode !== source.current) {
+      const safe = sanitizeHTML(htmlCode);
+      if (safe !== htmlCode) {
+        setSourceError(true);
+        return;
+      }
+      onValueChange(safe);
+    }
     setHtmlModal(false);
-  }, [editor, htmlCode, onValueChange]);
+  }, [disabled, editor, htmlCode, onValueChange]);
 
   const setFontSize = useCallback(
     (size: string) => {
@@ -1356,6 +1366,12 @@ export function TipTapEditor({
         </EditorLabel>
       )}
 
+      {sourceOnly ? (
+        <div role="status" className="p-3">
+          Visual editing would change this HTML. Original source preserved.
+          {!disabled && <Button onClick={openHtmlEditor}>{t('source_code')}</Button>}
+        </div>
+      ) : (
       <EditorToolbar className="rounded-t-lg" theme={theme}>
         <div className="flex items-center gap-2">
           <ToolbarButtonComponent
@@ -1645,6 +1661,7 @@ export function TipTapEditor({
           </ToolbarButtonComponent>
         </ToolbarSection>
       </EditorToolbar>
+      )}
 
       <EditorWrapper theme={theme}>
         <EditorContent editor={editor} />
@@ -1687,6 +1704,12 @@ export function TipTapEditor({
         onClose={() => setHtmlModal(false)}
         size="regular"
       >
+        {sourceError && (
+          <div role="alert">
+            Nothing applied. This HTML requires sanitization. Remove unsafe
+            markup or correct formatting and try again, or cancel to keep the original.
+          </div>
+        )}
         <InputField
           element="textarea"
           value={htmlCode}

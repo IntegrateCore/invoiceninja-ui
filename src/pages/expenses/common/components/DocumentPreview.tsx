@@ -94,7 +94,7 @@ export function DocumentPreview(props: Props) {
           })
           .then((response) => {
             const blob = new Blob([response.data], {
-              type: response.headers['content-type'],
+              type: response.headers['content-type']?.toString(),
             });
 
             if (isDocumentPicture()) {
