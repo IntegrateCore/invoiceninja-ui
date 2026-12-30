@@ -986,7 +986,7 @@ export function TipTapEditor({
   const [htmlModal, setHtmlModal] = useState<boolean>(false);
   const [linkModal, setLinkModal] = useState<boolean>(false);
   const [textColor, setTextColor] = useState<string>('#000000');
-  const [currentValue, setCurrentValue] = useState<string | undefined>();
+  const [pendingEdit, setPendingEdit] = useState<string | undefined>();
   const [backgroundColor, setBackgroundColor] = useState<string>('#FFFF00');
 
   const editor = useEditor({
@@ -996,6 +996,10 @@ export function TipTapEditor({
           levels: [1, 2, 3, 4],
         },
         paragraph: false,
+        hardBreak: false,
+        link: false,
+        strike: false,
+        underline: false,
       }),
       CustomParagraph,
       Placeholder.configure({
@@ -1043,23 +1047,25 @@ export function TipTapEditor({
       }),
       HardBreak,
     ],
-    content: currentValue,
+    // Only editor transactions should schedule a change. Loading a legacy
+    // template may normalize unsupported markup; never save that on mount.
+    content: '',
     editable: !disabled,
-    onUpdate: ({ editor }) => setCurrentValue(editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      if (editor.isEditable) {
+        setPendingEdit(editor.isEmpty ? '' : editor.getHTML());
+      }
+    },
   });
 
   useDebounce(
     () => {
-      if (typeof currentValue === 'string' && editor) {
-        const htmlContent = editor.isEmpty ? '' : currentValue;
-
-        if (htmlContent !== value) {
-          onValueChange(htmlContent);
-        }
+      if (!disabled && pendingEdit !== undefined && pendingEdit !== value) {
+        onValueChange(sanitizeHTML(pendingEdit));
       }
     },
     500,
-    [currentValue]
+    [pendingEdit]
   );
 
   useEffect(() => {
@@ -1071,13 +1077,13 @@ export function TipTapEditor({
 
     if (shouldUpdate) {
       editor.commands.setContent(sanitizeHTML(value), { emitUpdate: false });
-      setCurrentValue(value);
+      setPendingEdit(undefined);
     }
   }, [value, editor]);
 
   useEffect(() => {
     if (editor) {
-      editor.setEditable(!disabled);
+      editor.setEditable(!disabled, false);
     }
   }, [disabled, editor]);
 
@@ -1152,10 +1158,10 @@ export function TipTapEditor({
   }, [editor]);
 
   const applyHtmlCode = useCallback(() => {
-    if (!editor) return;
+    if (!editor?.isEditable) return;
     const safe = sanitizeHTML(htmlCode);
     editor.commands.setContent(safe, { emitUpdate: false });
-    setCurrentValue(safe);
+    setPendingEdit(undefined);
     onValueChange(safe);
     setHtmlModal(false);
   }, [editor, htmlCode, onValueChange]);
